@@ -1,0 +1,73 @@
+"""Database ORM models, async engine/session and init helpers.
+
+Uses the SQLModel-native base (``class Base(SQLModel)``) instead of a
+bare SQLAlchemy ``DeclarativeBase``: with SQLModel >= 0.0.50 on
+SQLAlchemy 2.1, mixing ``DeclarativeBase`` with SQLModel ``Field(...)``
+raises ``MappedAnnotationError`` because the column typing is interpreted
+as Annotated Declarative Table form. The SQLModel base provides both the
+``table=True`` class semantics and SQLAlchemy declarative compatibility.
+"""
+
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlmodel import JSON, Field as SQLField, SQLModel
+
+from app.config import settings
+
+engine = create_async_engine(settings.database_url, echo=settings.debug, future=True)
+AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+
+
+class Base(SQLModel):
+    """Declarative base for all ORM models."""
+
+
+class User(Base, table=True):
+    __tablename__ = "users"
+    id: str = SQLField(default_factory=lambda: str(uuid4()), primary_key=True)
+    email: str = SQLField(unique=True, index=True)
+    name: str
+    hashed_password: str
+    plan_type: str = "free"
+    daily_upload_count: int = 0
+    last_upload_date: str | None = None
+    created_at: str = SQLField(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+
+
+class Material(Base, table=True):
+    __tablename__ = "materials"
+    id: str = SQLField(default_factory=lambda: str(uuid4()), primary_key=True)
+    user_id: str = SQLField(foreign_key="users.id", index=True)
+    title: str
+    file_url: str
+    slide_count: int
+    raw_extracted_text: str | None = None
+    summary_payload: dict | None = SQLField(default=None, sa_type=JSON)
+    created_at: str = SQLField(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+
+
+class ChatMessage(Base, table=True):
+    __tablename__ = "chat_messages"
+    id: str = SQLField(default_factory=lambda: str(uuid4()), primary_key=True)
+    material_id: str = SQLField(foreign_key="materials.id", index=True)
+    role: str  # 'user' | 'assistant'
+    content: str
+    created_at: str = SQLField(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+
+
+async def get_db() -> AsyncSession:
+    async with AsyncSessionLocal() as session:
+        yield session
+
+
+async def init_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)

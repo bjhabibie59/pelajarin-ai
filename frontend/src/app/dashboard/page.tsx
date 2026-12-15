@@ -1,0 +1,130 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AlertCircle, FileText, Plus, RefreshCw } from 'lucide-react';
+import { api } from '@/lib/api';
+import { formatDate } from '@/lib/utils';
+import type { Material } from '@/lib/types';
+
+export default function DashboardPage() {
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setMaterials(await api.listMaterials());
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat riwayat. Periksa koneksi lalu coba lagi.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="text-sm text-slate-600">
+            Riwayat ringkasan tersimpan. Free tier: 3 file/hari.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => void load()}
+            disabled={loading}
+            aria-label="Muat ulang"
+            className="rounded-lg border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" /> Unggah PPT
+          </Link>
+        </div>
+      </header>
+
+      {error && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">Gagal memuat dashboard</p>
+            <p>{error}</p>
+          </div>
+          <button
+            onClick={() => void load()}
+            className="rounded-md border border-red-300 px-3 py-1 text-xs font-medium hover:bg-red-100"
+          >
+            Coba lagi
+          </button>
+        </div>
+      )}
+
+      {loading && !error && (
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex items-center justify-between px-5 py-4">
+              <div className="w-full space-y-2">
+                <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200" />
+                <div className="h-3 w-1/4 animate-pulse rounded bg-slate-100" />
+              </div>
+              <div className="h-3 w-8 animate-pulse rounded bg-slate-100" />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!loading && !error && materials.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+          <FileText className="h-10 w-10 text-slate-400" />
+          <p className="font-medium text-slate-700">
+            Belum ada ringkasan. Unggah PPT pertamamu!
+          </p>
+          <Link
+            href="/"
+            className="mt-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            Unggah sekarang
+          </Link>
+        </div>
+      )}
+
+      {!loading && !error && materials.length > 0 && (
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {materials.map((m) => (
+            <li key={m.id}>
+              <Link
+                href={`/workspace/${m.id}`}
+                className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{m.title}</p>
+                  <p className="text-xs text-slate-500">
+                    {m.slide_count} slide · {formatDate(m.created_at)}
+                    {!m.summary_payload && ' · ringkasan diproses'}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm text-indigo-600">Buka →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}

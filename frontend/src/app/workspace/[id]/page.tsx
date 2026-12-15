@@ -1,0 +1,168 @@
+'use client';
+
+import { use, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { AiTutorChat } from '@/components/AiTutorChat/AiTutorChat';
+import { SummaryViewer } from '@/components/SummaryViewer/SummaryViewer';
+import { api, getStoredUser } from '@/lib/api';
+import type { ChatMessage, Material, User } from '@/lib/types';
+
+interface WorkspacePageProps {
+  params: Promise<{ id: string }>;
+}
+
+/** Kuota pesan AI Tutor per file untuk Free tier. */
+const FREE_CHAT_QUOTA = 10;
+
+/**
+ * Study workspace split-screen: ringkasan terstruktur (kiri) + AI Tutor (kanan),
+ * disambungkan ke api.getMaterial(id) dan api.listChat(id).
+ */
+export default function WorkspacePage({ params }: WorkspacePageProps) {
+  const { id } = use(params);
+
+  const [material, setMaterial] = useState<Material | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    // 1. Coba localStorage dulu supaya plan_type langsung tersedia tanpa menunggu jaringan.
+    setUser(getStoredUser());
+
+    try {
+      const [materialData, chatHistory] = await Promise.all([
+        api.getMaterial(id),
+        api.listChat(id),
+      ]);
+      setMaterial(materialData);
+      setMessages(chatHistory);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat materi. Periksa koneksi lalu coba lagi.',
+      );
+    } finally {
+      setLoading(false);
+    }
+
+    // 2. Sinkronkan profil dari server (abaikan jika belum login / offline).
+    try {
+      const me = await api.me();
+      setUser(me);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('user', JSON.stringify(me));
+      }
+    } catch {
+      /* tetap pakai data localStorage bila api.me() gagal */
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function handleSend(content: string) {
+    if (!material) return;
+    setChatError(null);
+    try {
+      const sent = await api.sendChat(material.id, content);
+      setMessages((prev) => [...prev, sent]);
+    } catch (err) {
+      setChatError(
+        err instanceof Error ? err.message : 'Gagal mengirim pesan, coba lagi.',
+      );
+      throw err; // biarkan AiTutorChat tahu kiriman gagal (input tetap tersimpan)
+    }
+  }
+
+  const isPro = user?.plan_type === 'pro';
+  const userMessageCount = messages.filter((m) => m.role === 'user').length;
+  const remainingQuota = isPro
+    ? undefined // Pro: tanpa batas, jangan tampilkan angka kuota
+    : Math.max(FREE_CHAT_QUOTA - userMessageCount, 0);
+
+  if (error) {
+    return (
+      <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
+        <AlertCircle className="h-10 w-10 text-red-500" />
+        <h1 className="text-xl font-bold">Gagal memuat workspace</h1>
+        <p className="text-sm text-slate-600">{error}</p>
+        <div className="flex gap-3">
+          <button
+            onClick={() => void load()}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            <RefreshCw className="h-4 w-4" /> Coba lagi
+          </button>
+          <Link
+            href="/dashboard"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Kembali ke dashboard
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="grid h-[calc(100vh-3.5rem)] grid-cols-1 md:grid-cols-2">
+      <section className="overflow-y-auto border-r border-slate-200 bg-slate-50 p-6">
+        {loading ? (
+          <PanelSpinner label="Memuat ringkasan..." />
+        ) : material ? (
+          <>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Workspace · {material.title} · {material.slide_count} slide
+            </p>
+            {material.summary_payload ? (
+              <SummaryViewer summary={material.summary_payload} />
+            ) : (
+              <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                Ringkasan belum tersedia
+              </p>
+            )}
+          </>
+        ) : null}
+      </section>
+
+      <section className="flex min-h-0 flex-col bg-white">
+        {loading ? (
+          <PanelSpinner label="Memuat riwayat chat..." />
+        ) : (
+          <>
+            {chatError && (
+              <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+                {chatError}
+              </p>
+            )}
+            <AiTutorChat
+              className="h-full min-h-0 flex-1"
+              messages={messages}
+              onSend={handleSend}
+              disabled={!material}
+              remainingQuota={remainingQuota}
+            />
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function PanelSpinner({ label }: { label: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-slate-500">
+      <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
+      <p className="text-sm">{label}</p>
+    </div>
+  );
+}
