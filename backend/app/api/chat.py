@@ -6,12 +6,15 @@ from sqlmodel import select
 
 from app.api.deps import get_current_user
 from app.config import settings
+from app.core.rate_limit import rate_limit_user
 from app.models.database import ChatMessage, Material, User, get_db
 from app.schemas.user import ChatMessageRead, ChatRequest
 from app.services.ai_generator import AIGenerator
 
 router = APIRouter(prefix="/api/materials", tags=["chat"])
 ai = AIGenerator(provider=settings.llm_provider)
+
+_chat_limit = rate_limit_user("chat-send", lambda: settings.chat_rate_limit_per_minute)
 
 
 @router.get("/{material_id}/chat", response_model=list[ChatMessageRead])
@@ -42,7 +45,7 @@ async def list_chat(
     ]
 
 
-@router.post("/{material_id}/chat", response_model=ChatMessageRead)
+@router.post("/{material_id}/chat", response_model=ChatMessageRead, dependencies=[_chat_limit])
 async def send_chat(
     material_id: str,
     data: ChatRequest,

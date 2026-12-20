@@ -6,8 +6,11 @@ Variable names mirror ``.env.example`` at the backend root.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Placeholder shipped in .env.example; never valid in production.
+DEFAULT_JWT_SECRET = "change-me-in-production"
 
 
 class Settings(BaseSettings):
@@ -28,14 +31,18 @@ class Settings(BaseSettings):
     # --- App ---
     app_name: str = "ai-pelajarin"
     environment: Literal["development", "staging", "production", "test"] = "development"
-    debug: bool = True
+    debug: bool = False
     frontend_url: str = "http://localhost:3000"
     cors_origins: str = "http://localhost:3000"
 
     # --- Auth ---
-    jwt_secret: str = Field(default="change-me-in-production", repr=False)
+    jwt_secret: str = Field(default=DEFAULT_JWT_SECRET, repr=False)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
+    auth_cookie_name: str = "pelajarin_session"
+    # "lax" cukup untuk frontend & backend di site yang sama; pakai "none"
+    # (wajib Secure) bila keduanya beda domain.
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     # --- Database ---
     database_url: str = "postgresql+asyncpg://user:pass@localhost:5432/pelajarin"
@@ -58,6 +65,23 @@ class Settings(BaseSettings):
     free_daily_uploads: int = 3
     free_max_slides: int = 30
     free_tutor_messages: int = 10
+    login_rate_limit_per_minute: int = 10
+    upload_rate_limit_per_minute: int = 10
+    chat_rate_limit_per_minute: int = 20
+
+    @model_validator(mode="after")
+    def _reject_insecure_production_config(self) -> "Settings":
+        """Refuse to boot staging/production with unsafe defaults."""
+        if self.environment not in ("production", "staging"):
+            return self
+        if self.jwt_secret == DEFAULT_JWT_SECRET or len(self.jwt_secret) < 32:
+            raise ValueError(
+                "JWT_SECRET wajib diisi dengan nilai acak minimal 32 karakter "
+                "di environment production/staging."
+            )
+        if self.debug:
+            raise ValueError("DEBUG harus false di environment production/staging.")
+        return self
 
     @property
     def llm_api_key(self) -> str:

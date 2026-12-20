@@ -33,6 +33,13 @@ class TokenResponse(BaseModel):
     user: UserRead
 
 
+class SessionResponse(BaseModel):
+    """Login/register response: the JWT travels only in the httpOnly cookie."""
+
+    token_type: str = "cookie"
+    user: UserRead
+
+
 class ChatMessageRead(BaseModel):
     id: str
     material_id: str

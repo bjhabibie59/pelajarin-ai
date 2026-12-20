@@ -2,7 +2,10 @@
 
 import uuid
 
+from app.config import settings
 from tests.helpers import make_pptx
+
+COOKIE = settings.auth_cookie_name
 
 
 def test_upload_creates_material(client, auth, upload):
@@ -88,16 +91,70 @@ def test_summary_cache_no_regen(client, auth, upload):
     assert detail.json()["summary_payload"] is None
 
 
+def test_file_url_does_not_leak_absolute_path(client, auth):
+    """Local storage keys are relative ('uploads/<name>'), never /home/... paths."""
+    import asyncio
+
+    from app.services.storage import StorageService
+
+    svc = StorageService()
+    svc._use_r2 = False
+    key = asyncio.run(svc.upload(b"dummy-bytes", "materi.pptx"))
+    try:
+        assert key.startswith("uploads/") and not key.startswith("/")
+        assert asyncio.run(svc.download(key)) == b"dummy-bytes"
+        # Path traversal / outside the uploads dir is refused.
+        import pytest
+
+        with pytest.raises(FileNotFoundError):
+            asyncio.run(svc.download("uploads/../../app/config.py"))
+        with pytest.raises(FileNotFoundError):
+            asyncio.run(svc.download("/etc/passwd"))
+    finally:
+        import os
+
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+            __import__("app.services.storage", fromlist=["x"]).__file__
+        ))), key)
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def test_parallel_uploads_cannot_exceed_quota(client, auth, upload):
+    """Atomic quota reservation: concurrent uploads never pass the daily cap."""
+    import threading
+
+    results: list[int] = []
+    lock = threading.Lock()
+
+    def _one():
+        code = upload().status_code
+        with lock:
+            results.append(code)
+
+    threads = [threading.Thread(target=_one) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert results.count(200) == 3  # free_daily_uploads
+    assert results.count(403) == 3
+
+
 def test_ownership_isolation(client, auth, upload):
     mid = upload().json()["id"]
 
     # Second user cannot read, list, chat or summarize the first user's material.
     other_email = f"o-{uuid.uuid4().hex}@example.com"
-    other = client.post(
+    reg = client.post(
         "/api/auth/register",
         json={"email": other_email, "name": "Other", "password": "password123"},
-    ).json()
-    oauth = {"Authorization": f"Bearer {other['access_token']}"}
+    )
+    other = reg.json()
+    other_token = reg.cookies.get(COOKIE)
+    client.cookies.clear()
+    oauth = {"Cookie": f"{COOKIE}={other_token}"}
 
     assert client.get(f"/api/materials/{mid}", headers=oauth).status_code == 404
     assert (

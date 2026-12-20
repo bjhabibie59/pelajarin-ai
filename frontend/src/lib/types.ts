@@ -46,11 +46,10 @@ export interface ChatMessage {
   created_at: string;
 }
 
-/** Respons endpoint /api/auth/login & /api/auth/register. */
-export interface AuthResponse {
-  access_token: string;
-  token_type?: string;
-  user?: User;
+/** Respons endpoint /api/auth/login & /api/auth/register (token hanya di cookie). */
+export interface SessionResponse {
+  token_type: 'cookie';
+  user: User;
 }
 
 export interface LoginRequest {

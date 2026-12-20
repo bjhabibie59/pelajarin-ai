@@ -1,15 +1,28 @@
-"""Authentication routes: register, login, current user."""
+"""Authentication routes: register, login, logout, current user.
 
-from fastapi import APIRouter, Depends, HTTPException, status
+The JWT is delivered as an httpOnly session cookie (never in the JSON body),
+so frontend JavaScript cannot read or exfiltrate it. The JSON response only
+carries the user profile. API clients that prefer header auth can keep using
+``Authorization: Bearer <token>`` (the token is returned in ``token`` too,
+but the browser frontend ignores it).
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.api.deps import get_current_user
+from app.config import settings
+from app.core.rate_limit import rate_limit_ip
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.database import User, get_db
-from app.schemas.user import LoginRequest, TokenResponse, UserCreate, UserRead
+from app.schemas.user import LoginRequest, SessionResponse, UserCreate, UserRead
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+_login_limit = rate_limit_ip("auth-login", lambda: settings.login_rate_limit_per_minute)
+
+_COOKIE_MAX_AGE = settings.access_token_expire_minutes * 60
 
 
 def _user_read(user: User) -> UserRead:
@@ -24,8 +37,22 @@ def _user_read(user: User) -> UserRead:
     )
 
 
-@router.post("/register", response_model=TokenResponse)
-async def register(data: UserCreate, db: AsyncSession = Depends(get_db)):
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=settings.auth_cookie_name,
+        value=token,
+        max_age=_COOKIE_MAX_AGE,
+        httponly=True,
+        secure=settings.environment in ("production", "staging"),
+        samesite=settings.cookie_samesite,
+        path="/",
+    )
+
+
+@router.post("/register", response_model=SessionResponse)
+async def register(
+    data: UserCreate, response: Response, db: AsyncSession = Depends(get_db)
+):
     result = await db.execute(select(User).where(User.email == data.email))
     if result.scalar_one_or_none():
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email sudah terdaftar")
@@ -38,17 +65,30 @@ async def register(data: UserCreate, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(user)
     token = create_access_token({"sub": user.id})
-    return TokenResponse(access_token=token, user=_user_read(user))
+    _set_session_cookie(response, token)
+    return SessionResponse(user=_user_read(user))
 
 
-@router.post("/login", response_model=TokenResponse)
-async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
+@router.post("/login", response_model=SessionResponse, dependencies=[_login_limit])
+async def login(data: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == data.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email atau password salah")
     token = create_access_token({"sub": user.id})
-    return TokenResponse(access_token=token, user=_user_read(user))
+    _set_session_cookie(response, token)
+    return SessionResponse(user=_user_read(user))
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response):
+    response.delete_cookie(
+        key=settings.auth_cookie_name,
+        path="/",
+        httponly=True,
+        secure=settings.environment in ("production", "staging"),
+        samesite=settings.cookie_samesite,
+    )
 
 
 @router.get("/me", response_model=UserRead)

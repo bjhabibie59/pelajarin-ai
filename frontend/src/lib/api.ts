@@ -1,9 +1,9 @@
 import type {
-  AuthResponse,
   ChatMessage,
   LoginRequest,
   Material,
   RegisterRequest,
+  SessionResponse,
   SummaryPayload,
   User,
 } from './types';
@@ -11,51 +11,19 @@ import type {
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
 
-export const TOKEN_STORAGE_KEY = 'token';
-export const USER_STORAGE_KEY = 'user';
-
-/** Ambil JWT dari localStorage (hanya di browser). */
-export function getStoredToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-}
-
-/** Simpan sesi login: token JWT + profil user (dipakai untuk plan_type). */
-export function storeSession(auth: AuthResponse): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, auth.access_token);
-  if (auth.user) {
-    window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(auth.user));
-  }
-}
-
-/** Baca profil user tersimpan; null jika belum login atau JSON rusak. */
-export function getStoredUser(): User | null {
-  if (typeof window === 'undefined') return null;
-  const raw = window.localStorage.getItem(USER_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as User;
-  } catch {
-    return null;
-  }
-}
-
-export function clearSession(): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.localStorage.removeItem(USER_STORAGE_KEY);
-}
-
+/**
+ * Sesi disimpan backend dalam cookie httpOnly: JavaScript TIDAK pernah
+ * menyimpan atau membaca JWT. Semua request cukup mengirim cookie tersebut
+ * (`credentials: 'include'`).
+ */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getStoredToken();
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: 'include',
     headers: {
       ...(init?.body instanceof FormData
         ? {}
         : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
     cache: 'no-store',
@@ -65,6 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(body?.detail ?? `Request gagal: ${res.status}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -100,21 +69,40 @@ export const api = {
     });
   },
 
-  login(payload: LoginRequest): Promise<AuthResponse> {
-    return request<AuthResponse>('/api/auth/login', {
+  login(payload: LoginRequest): Promise<SessionResponse> {
+    return request<SessionResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
 
-  register(payload: RegisterRequest): Promise<AuthResponse> {
-    return request<AuthResponse>('/api/auth/register', {
+  register(payload: RegisterRequest): Promise<SessionResponse> {
+    return request<SessionResponse>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  /** Hapus cookie sesi di server, lalu localStorage lama (jika ada). */
+  async logout(): Promise<void> {
+    try {
+      await request<void>('/api/auth/logout', { method: 'POST' });
+    } finally {
+      clearLegacySession();
+    }
   },
 
   me(): Promise<User> {
     return request<User>('/api/auth/me');
   },
 };
+
+const LEGACY_TOKEN_KEY = 'token';
+const LEGACY_USER_KEY = 'user';
+
+/** Hapus sisa sesi dari versi lama yang menyimpan JWT di localStorage. */
+export function clearLegacySession(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(LEGACY_TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_USER_KEY);
+}

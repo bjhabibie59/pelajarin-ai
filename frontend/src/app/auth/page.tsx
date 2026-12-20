@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { api, storeSession } from '@/lib/api';
+import { api } from '@/lib/api';
 
 export default function AuthPage() {
   const router = useRouter();
@@ -19,10 +19,12 @@ export default function AuthPage() {
     setLoading(true);
     setError(null);
     try {
-      const auth = isLogin
-        ? await api.login({ email, password })
-        : await api.register({ email, password, name });
-      storeSession(auth);
+      // Cookie sesi httpOnly di-set oleh backend; tidak ada yang disimpan di JS.
+      if (isLogin) {
+        await api.login({ email, password });
+      } else {
+        await api.register({ email, password, name });
+      }
       router.push('/dashboard');
     } catch (err) {
       setError(

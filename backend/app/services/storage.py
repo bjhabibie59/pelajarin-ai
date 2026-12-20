@@ -2,6 +2,7 @@
 local-filesystem fallback when no credentials are configured."""
 
 import io
+import os
 import uuid
 from typing import BinaryIO
 
@@ -44,7 +45,8 @@ class StorageService:
             local_path = os.path.join(local_dir, f"{uuid.uuid4()}.{ext}")
             with open(local_path, "wb") as f:
                 f.write(file_data)
-            return local_path
+            # Store only the relative key: never leak absolute server paths to clients.
+            return f"uploads/{os.path.basename(local_path)}"
 
     async def download(self, url: str) -> bytes:
         if self._use_r2 and url.startswith(self.endpoint or ""):
@@ -52,6 +54,15 @@ class StorageService:
             key = url.replace(f"{self.endpoint}/{self.bucket}/", "")
             obj = client.get_object(Bucket=self.bucket, Key=key)
             return obj["Body"].read()
-        else:
-            with open(url, "rb") as f:
-                return f.read()
+        # Local key ("uploads/<name>") or absolute path, confined to the uploads dir.
+        local_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads"
+        )
+        base = os.path.realpath(local_dir)
+        relative = url.removeprefix("uploads/")
+        candidate = url if os.path.isabs(url) else os.path.join(base, relative)
+        path = os.path.realpath(candidate)
+        if os.path.commonpath([base, path]) != base or not os.path.isfile(path):
+            raise FileNotFoundError(f"File tidak ditemukan: {url}")
+        with open(path, "rb") as f:
+            return f.read()

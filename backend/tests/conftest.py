@@ -38,9 +38,25 @@ def client():
         os.remove(_TEST_DB)
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Keep in-process rate-limit counters from leaking between tests."""
+    from app.core.rate_limit import limiter
+
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
 @pytest.fixture()
 def auth(client):
-    """Register a fresh user and return its auth headers + profile."""
+    """Register a fresh user and return its session cookie header + profile.
+
+    The client's cookie jar is cleared afterwards so tests never inherit a
+    session from a previous registration.
+    """
+    from app.config import settings
+
     email = f"user-{uuid.uuid4().hex}@example.com"
     res = client.post(
         "/api/auth/register",
@@ -48,8 +64,12 @@ def auth(client):
     )
     assert res.status_code == 200, res.text
     data = res.json()
+    token = res.cookies.get(settings.auth_cookie_name)
+    assert token, "register harus mengirim cookie sesi httpOnly"
+    client.cookies.clear()
     return {
-        "headers": {"Authorization": f"Bearer {data['access_token']}"},
+        "headers": {"Cookie": f"{settings.auth_cookie_name}={token}"},
+        "token": token,
         "user": data["user"],
     }
 

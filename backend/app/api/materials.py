@@ -12,11 +12,13 @@ import logging
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlalchemy import case, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.api.deps import get_current_user
 from app.config import settings
+from app.core.rate_limit import rate_limit_user
 from app.models.database import Material, User, get_db
 from app.schemas.material import SummaryPayload
 from app.schemas.user import MaterialRead
@@ -34,6 +36,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/materials", tags=["materials"])
 storage = StorageService()
 ai = AIGenerator(provider=settings.llm_provider)
+
+_upload_limit = rate_limit_user("materials-upload", lambda: settings.upload_rate_limit_per_minute)
 
 PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 PPT_MIME = "application/vnd.ms-powerpoint"
@@ -67,7 +71,7 @@ def _check_quota(user: User, slide_count: int):
         )
 
 
-@router.post("", response_model=MaterialRead)
+@router.post("", response_model=MaterialRead, dependencies=[_upload_limit])
 async def upload_material(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
@@ -97,6 +101,29 @@ async def upload_material(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
     except PPTParserError as e:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e))
+    # Reserve quota atomically FIRST so parallel uploads cannot exceed the limit;
+    # rolled back together with the material if anything below fails.
+    today = date.today().isoformat()
+    max_uploads = settings.free_daily_uploads if user.plan_type == "free" else 9999
+    last_date = col(User.last_upload_date)
+    count = col(User.daily_upload_count)
+    consumed = await db.execute(
+        update(User)
+        .where(
+            User.id == user.id,
+            or_(last_date != today, last_date.is_(None), count < max_uploads),
+        )
+        .values(
+            daily_upload_count=case((last_date == today, count + 1), else_=1),
+            last_upload_date=today,
+        )
+    )
+    if consumed.rowcount != 1:  # type: ignore[attr-defined]
+        await db.rollback()
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, f"Kuota harian tercapai ({max_uploads} file/hari)."
+        )
+    await db.refresh(user)
     # Upload file
     file_url = await storage.upload(data, file.filename or "presentation.pptx")
     title = file.filename or "Materi Tanpa Judul"
@@ -119,13 +146,6 @@ async def upload_material(
         summary_payload=summary_dict,
     )
     db.add(material)
-    # Update user quota
-    today = date.today().isoformat()
-    if user.last_upload_date == today:
-        user.daily_upload_count += 1
-    else:
-        user.daily_upload_count = 1
-        user.last_upload_date = today
     await db.commit()
     await db.refresh(material)
     return _material_read(material)

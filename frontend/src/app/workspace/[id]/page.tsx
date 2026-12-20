@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AiTutorChat } from '@/components/AiTutorChat/AiTutorChat';
 import { SummaryViewer } from '@/components/SummaryViewer/SummaryViewer';
-import { api, getStoredUser } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { ChatMessage, Material, User } from '@/lib/types';
 
 interface WorkspacePageProps {
@@ -33,9 +33,6 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
     setLoading(true);
     setError(null);
 
-    // 1. Coba localStorage dulu supaya plan_type langsung tersedia tanpa menunggu jaringan.
-    setUser(getStoredUser());
-
     try {
       const [materialData, chatHistory] = await Promise.all([
         api.getMaterial(id),
@@ -53,15 +50,11 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
       setLoading(false);
     }
 
-    // 2. Sinkronkan profil dari server (abaikan jika belum login / offline).
+    // Profil user untuk tampilan kuota (abaikan jika belum login / offline).
     try {
-      const me = await api.me();
-      setUser(me);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('user', JSON.stringify(me));
-      }
+      setUser(await api.me());
     } catch {
-      /* tetap pakai data localStorage bila api.me() gagal */
+      /* biarkan user null: kuota Pro tidak ditampilkan */
     }
   }, [id]);
 
