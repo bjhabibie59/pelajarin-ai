@@ -59,6 +59,13 @@ export const api = {
     return request<SummaryPayload>(`/api/materials/${id}/summary`);
   },
 
+  /** Coba buat ulang ringkasan yang gagal diproses LLM saat upload. */
+  retrySummary(id: string): Promise<Material> {
+    return request<Material>(`/api/materials/${id}/summary/retry`, {
+      method: 'POST',
+    });
+  },
+
   listChat(materialId: string): Promise<ChatMessage[]> {
     return request<ChatMessage[]>(`/api/materials/${materialId}/chat`);
   },

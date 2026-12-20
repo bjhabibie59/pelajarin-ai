@@ -175,3 +175,89 @@ def test_ownership_isolation(client, auth, upload):
     )
     theirs = client.get("/api/materials", headers=oauth).json()
     assert all(m["user_id"] == other["user"]["id"] for m in theirs)
+
+
+# --- Summary retry ---------------------------------------------------------
+
+
+def test_retry_summary_requires_llm_config(client, auth, upload):
+    mid = upload().json()["id"]
+    res = client.post(f"/api/materials/{mid}/summary/retry", headers=auth["headers"])
+    assert res.status_code == 503  # no LLM key in tests
+
+
+def test_retry_summary_regenerates_and_caches(client, auth, upload, monkeypatch):
+    import app.api.materials as materials_module
+
+    mid = upload().json()["id"]
+    calls: list[str] = []
+
+    async def _fake_generate(text, api_key, model):
+        calls.append(text)
+        return {
+            "title": "Ringkasan Ulang",
+            "overview": "Ringkas.",
+            "summary_markdown": "## Topik",
+            "key_takeaways": [
+                {"point": "P1", "slide_ref": 1},
+                {"point": "P2", "slide_ref": 2},
+                {"point": "P3", "slide_ref": 2},
+            ],
+        }
+
+    monkeypatch.setattr(materials_module.ai, "generate_summary", _fake_generate)
+    monkeypatch.setattr(materials_module.settings, "gemini_api_key", "fake-key")
+
+    res = client.post(f"/api/materials/{mid}/summary/retry", headers=auth["headers"])
+    assert res.status_code == 200, res.text
+    assert res.json()["summary_payload"]["title"] == "Ringkasan Ulang"
+    assert len(calls) == 1
+
+    # Cached now: a second retry is refused and never re-calls the LLM.
+    again = client.post(f"/api/materials/{mid}/summary/retry", headers=auth["headers"])
+    assert again.status_code == 409
+    assert len(calls) == 1
+
+    # And /summary serves the cached payload.
+    cached = client.get(f"/api/materials/{mid}/summary", headers=auth["headers"])
+    assert cached.status_code == 200
+    assert cached.json()["title"] == "Ringkasan Ulang"
+
+
+def test_retry_summary_llm_failure_is_502(client, auth, upload, monkeypatch):
+    import app.api.materials as materials_module
+
+    mid = upload().json()["id"]
+
+    async def _boom(text, api_key, model):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(materials_module.ai, "generate_summary", _boom)
+    monkeypatch.setattr(materials_module.settings, "gemini_api_key", "fake-key")
+
+    res = client.post(f"/api/materials/{mid}/summary/retry", headers=auth["headers"])
+    assert res.status_code == 502
+
+
+def test_retry_summary_ownership(client, auth, upload, monkeypatch):
+    import uuid as _uuid
+
+    import app.api.materials as materials_module
+
+    mid = upload().json()["id"]
+    monkeypatch.setattr(materials_module.settings, "gemini_api_key", "fake-key")
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"r-{_uuid.uuid4().hex}@example.com",
+            "name": "Retry Other",
+            "password": "password123",
+        },
+    )
+    token = reg.cookies.get(COOKIE)
+    client.cookies.clear()
+    res = client.post(
+        f"/api/materials/{mid}/summary/retry",
+        headers={"Cookie": f"{COOKIE}={token}"},
+    )
+    assert res.status_code == 404

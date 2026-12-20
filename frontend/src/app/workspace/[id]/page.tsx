@@ -26,6 +26,8 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,6 +78,21 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
     }
   }
 
+  async function handleRetrySummary() {
+    if (!material) return;
+    setRetrying(true);
+    setRetryError(null);
+    try {
+      setMaterial(await api.retrySummary(material.id));
+    } catch (err) {
+      setRetryError(
+        err instanceof Error ? err.message : 'Gagal membuat ringkasan, coba lagi.',
+      );
+    } finally {
+      setRetrying(false);
+    }
+  }
+
   const isPro = user?.plan_type === 'pro';
   const userMessageCount = messages.filter((m) => m.role === 'user').length;
   const remainingQuota =
@@ -120,9 +137,25 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
             {material.summary_payload ? (
               <SummaryViewer summary={material.summary_payload} />
             ) : (
-              <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-                Ringkasan belum tersedia
-              </p>
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center">
+                <p className="text-sm text-slate-500">Ringkasan belum tersedia</p>
+                {retryError && (
+                  <p className="text-xs text-red-600">{retryError}</p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleRetrySummary()}
+                  disabled={retrying}
+                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {retrying ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  {retrying ? 'Memproses...' : 'Buat ringkasan'}
+                </button>
+              </div>
             )}
           </>
         ) : null}

@@ -193,3 +193,50 @@ async def get_summary(
     if not m.summary_payload:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ringkasan belum tersedia")
     return m.summary_payload
+
+
+@router.post(
+    "/{material_id}/summary/retry",
+    response_model=MaterialRead,
+    dependencies=[_upload_limit],
+)
+async def retry_summary(
+    material_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Regenerate a missing summary after an LLM failure at upload time.
+
+    Only for materials that have NO summary yet: a cached summary is never
+    replaced, so the "never re-call the LLM for a stored summary" guarantee
+    (PRD US-3.2) holds.
+    """
+    result = await db.execute(
+        select(Material).where(Material.id == material_id, Material.user_id == user.id)
+    )
+    m = result.scalar_one_or_none()
+    if not m:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Materi tidak ditemukan")
+    if m.summary_payload:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ringkasan sudah tersedia")
+    if not m.raw_extracted_text:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Teks materi tidak tersimpan")
+    api_key = settings.llm_api_key
+    if not api_key:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Layanan AI belum dikonfigurasi"
+        )
+    try:
+        summary_dict = await ai.generate_summary(
+            m.raw_extracted_text, api_key, settings.llm_model
+        )
+    except Exception as e:
+        logger.exception("Percobaan ulang ringkasan gagal untuk material %s", material_id)
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "Gagal membuat ringkasan, coba lagi nanti"
+        ) from e
+    m.summary_payload = summary_dict
+    db.add(m)
+    await db.commit()
+    await db.refresh(m)
+    return _material_read(m)
