@@ -12,9 +12,24 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.types import TypeDecorator
 from sqlmodel import JSON, Field as SQLField, SQLModel
 
 from app.config import settings
+
+
+class JSONType(TypeDecorator):
+    """JSON yang menjadi JSONB di PostgreSQL (PRD) dan tetap JSON di SQLite (dev/test)."""
+
+    impl = JSON
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            from sqlalchemy.dialects.postgresql import JSONB
+
+            return dialect.type_descriptor(JSONB())
+        return dialect.type_descriptor(JSON())
 
 engine = create_async_engine(settings.database_url, echo=settings.debug, future=True)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -46,7 +61,7 @@ class Material(Base, table=True):
     file_url: str
     slide_count: int
     raw_extracted_text: str | None = None
-    summary_payload: dict | None = SQLField(default=None, sa_type=JSON)
+    summary_payload: dict | None = SQLField(default=None, sa_type=JSONType)
     created_at: str = SQLField(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
