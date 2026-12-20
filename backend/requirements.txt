@@ -5,8 +5,9 @@ pydantic
 pydantic-settings
 email-validator
 python-pptx
-sqlalchemy
+sqlalchemy[asyncio]
 sqlmodel
+greenlet
 aiosqlite
 psycopg[binary]
 asyncpg
