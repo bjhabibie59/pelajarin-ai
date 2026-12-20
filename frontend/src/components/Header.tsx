@@ -1,18 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { GraduationCap } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { GraduationCap, LogOut } from 'lucide-react';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-/** Header global: logo kiri, navigasi Dashboard/Masuk kanan, sticky di atas. */
+/** Header global: logo kiri, navigasi Dashboard/Masuk + tombol Keluar kanan. */
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
 
   const links = [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/auth', label: 'Masuk' },
   ];
+
+  async function handleLogout() {
+    await api.logout();
+    router.push('/auth');
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
@@ -36,6 +43,13 @@ export function Header() {
               {link.label}
             </Link>
           ))}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            <LogOut className="h-4 w-4" /> Keluar
+          </button>
         </nav>
       </div>
     </header>

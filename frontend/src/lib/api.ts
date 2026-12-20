@@ -2,6 +2,7 @@ import type {
   ChatMessage,
   LoginRequest,
   Material,
+  PublicConfig,
   RegisterRequest,
   SessionResponse,
   SummaryPayload,
@@ -94,6 +95,11 @@ export const api = {
 
   me(): Promise<User> {
     return request<User>('/api/auth/me');
+  },
+
+  /** Batas kuota publik dari backend (sumber kebenaran tunggal). */
+  getConfig(): Promise<PublicConfig> {
+    return request<PublicConfig>('/api/config');
   },
 };
 

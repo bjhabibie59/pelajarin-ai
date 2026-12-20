@@ -6,14 +6,11 @@ import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AiTutorChat } from '@/components/AiTutorChat/AiTutorChat';
 import { SummaryViewer } from '@/components/SummaryViewer/SummaryViewer';
 import { api } from '@/lib/api';
-import type { ChatMessage, Material, User } from '@/lib/types';
+import type { ChatMessage, Material, PublicConfig, User } from '@/lib/types';
 
 interface WorkspacePageProps {
   params: Promise<{ id: string }>;
 }
-
-/** Kuota pesan AI Tutor per file untuk Free tier. */
-const FREE_CHAT_QUOTA = 10;
 
 /**
  * Study workspace split-screen: ringkasan terstruktur (kiri) + AI Tutor (kanan),
@@ -25,6 +22,7 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   const [material, setMaterial] = useState<Material | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [user, setUser] = useState<User | null>(null);
+  const [config, setConfig] = useState<PublicConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -50,11 +48,13 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
       setLoading(false);
     }
 
-    // Profil user untuk tampilan kuota (abaikan jika belum login / offline).
+    // Profil user + batas kuota publik (abaikan jika belum login / offline).
     try {
-      setUser(await api.me());
+      const [me, cfg] = await Promise.all([api.me(), api.getConfig()]);
+      setUser(me);
+      setConfig(cfg);
     } catch {
-      /* biarkan user null: kuota Pro tidak ditampilkan */
+      /* biarkan null: kuota tidak ditampilkan */
     }
   }, [id]);
 
@@ -78,9 +78,10 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
   const isPro = user?.plan_type === 'pro';
   const userMessageCount = messages.filter((m) => m.role === 'user').length;
-  const remainingQuota = isPro
-    ? undefined // Pro: tanpa batas, jangan tampilkan angka kuota
-    : Math.max(FREE_CHAT_QUOTA - userMessageCount, 0);
+  const remainingQuota =
+    isPro || !config // Pro atau config belum termuat: jangan tampilkan angka
+      ? undefined
+      : Math.max(config.free_tutor_messages - userMessageCount, 0);
 
   if (error) {
     return (

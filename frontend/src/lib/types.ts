@@ -64,3 +64,12 @@ export interface RegisterRequest extends LoginRequest {
 export interface ApiError {
   detail: string;
 }
+
+/** Respons GET /api/config: batas kuota publik, bukan rahasia. */
+export interface PublicConfig {
+  free_tutor_messages: number;
+  free_daily_uploads: number;
+  free_max_slides: number;
+  max_slides: number;
+  max_upload_mb: number;
+}

@@ -46,3 +46,15 @@ async def root() -> dict[str, str]:
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
     return {"status": "healthy"}
+
+
+@app.get("/api/config", tags=["config"])
+async def public_config() -> dict[str, int]:
+    """Public, non-sensitive limits the frontend needs for its UI."""
+    return {
+        "free_tutor_messages": settings.free_tutor_messages,
+        "free_daily_uploads": settings.free_daily_uploads,
+        "free_max_slides": settings.free_max_slides,
+        "max_slides": settings.max_slides,
+        "max_upload_mb": settings.max_upload_mb,
+    }
