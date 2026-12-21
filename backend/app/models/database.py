@@ -8,8 +8,12 @@ as Annotated Declarative Table form. The SQLModel base provides both the
 ``table=True`` class semantics and SQLAlchemy declarative compatibility.
 """
 
+import asyncio
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
+
+from sqlalchemy.exc import OperationalError
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.types import TypeDecorator
@@ -31,7 +35,16 @@ class JSONType(TypeDecorator):
             return dialect.type_descriptor(JSONB())
         return dialect.type_descriptor(JSON())
 
-engine = create_async_engine(settings.database_url, echo=settings.debug, future=True)
+engine = create_async_engine(
+    settings.database_url,
+    echo=settings.debug,
+    future=True,
+    # Recycle + pre-ping: a pooled connection that died while the Postgres
+    # service restarted (common on Railway) is replaced instead of surfacing
+    # as a random "connection was closed" crash mid-request.
+    pool_pre_ping=True,
+    pool_recycle=1800,
+)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -83,6 +96,34 @@ async def get_db() -> AsyncSession:
         yield session
 
 
+logger = logging.getLogger(__name__)
+
+_INIT_DB_ATTEMPTS = 8
+_INIT_DB_DELAY_SECONDS = 2.0
+
+
 async def init_db():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """Create tables, retrying while the database is still starting.
+
+    Railway restarts Postgres independently of the API container, so on a
+    fresh deploy the DB can refuse connections for a few seconds. Without a
+    retry the app would exit and enter a restart loop.
+    """
+    last_error: Exception | None = None
+    for attempt in range(1, _INIT_DB_ATTEMPTS + 1):
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+            return
+        except (OperationalError, OSError) as e:  # refused / DNS / timeout
+            last_error = e
+            logger.warning(
+                "Database belum siap (percobaan %d/%d), ulangi dalam %.0fs",
+                attempt,
+                _INIT_DB_ATTEMPTS,
+                _INIT_DB_DELAY_SECONDS,
+            )
+            await asyncio.sleep(_INIT_DB_DELAY_SECONDS)
+    raise RuntimeError(
+        f"Database tidak dapat dihubungi setelah {_INIT_DB_ATTEMPTS} percobaan"
+    ) from last_error
