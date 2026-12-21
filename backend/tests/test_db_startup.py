@@ -14,6 +14,8 @@ def test_init_db_retries_until_database_is_ready(monkeypatch):
     real_engine = db.engine
 
     class _FlakyEngine:
+        url = real_engine.url
+
         def begin(self):
             return _FlakyBegin()
 
@@ -48,6 +50,8 @@ def test_init_db_gives_up_with_clear_error(monkeypatch):
     monkeypatch.setattr(db, "_INIT_DB_DELAY_SECONDS", 0.0)
 
     class _DeadEngine:
+        url = db.engine.url
+
         def begin(self):
             return _DeadBegin()
 

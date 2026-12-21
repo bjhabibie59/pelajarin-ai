@@ -109,6 +109,8 @@ async def init_db():
     fresh deploy the DB can refuse connections for a few seconds. Without a
     retry the app would exit and enter a restart loop.
     """
+    target = engine.url.render_as_string(hide_password=True)
+    logger.info("Menghubungi database: %s", target)
     last_error: Exception | None = None
     for attempt in range(1, _INIT_DB_ATTEMPTS + 1):
         try:
@@ -118,12 +120,13 @@ async def init_db():
         except (OperationalError, OSError) as e:  # refused / DNS / timeout
             last_error = e
             logger.warning(
-                "Database belum siap (percobaan %d/%d), ulangi dalam %.0fs",
+                "Database belum siap di %s (percobaan %d/%d), ulangi dalam %.0fs",
+                target,
                 attempt,
                 _INIT_DB_ATTEMPTS,
                 _INIT_DB_DELAY_SECONDS,
             )
             await asyncio.sleep(_INIT_DB_DELAY_SECONDS)
     raise RuntimeError(
-        f"Database tidak dapat dihubungi setelah {_INIT_DB_ATTEMPTS} percobaan"
+        f"Database tidak dapat dihubungi di {target} setelah {_INIT_DB_ATTEMPTS} percobaan"
     ) from last_error
