@@ -36,6 +36,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      # Passed through so changing .env is enough (no image rebuild needed).
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
     volumes:
       - uploads:/app/uploads
     depends_on:
