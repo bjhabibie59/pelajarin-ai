@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -11,10 +12,22 @@ from app.api.materials import router as materials_router
 from app.config import settings
 from app.models.database import init_db
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    # Booleans only: never log the key itself.
+    logger.info(
+        "Config: env=%s debug=%s llm_provider=%s llm_model=%s llm_key_configured=%s cors=%s",
+        settings.environment,
+        settings.debug,
+        settings.llm_provider,
+        settings.llm_model,
+        bool(settings.llm_api_key),
+        settings.cors_origin_list,
+    )
     yield
 
 
