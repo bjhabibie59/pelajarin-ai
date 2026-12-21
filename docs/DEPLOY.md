@@ -23,21 +23,26 @@ Panduan ini sudah disesuaikan dengan kode di repo ini (cookie auth, CORS, JSONB,
 2. Buat API token S3 (Access Key + Secret).
 3. Endpoint berbentuk `https://<account-id>.r2.cloudflarestorage.com`.
 
-## 3. Backend (Railway / Fly.io / Render)
+## 3. Backend (Railway)
 
-Deploy folder `backend` memakai `backend/Dockerfile` (build context = `backend`):
-
-    docker build -f backend/Dockerfile -t ai-pelajarin-api backend
+1. Railway: New Project > Deploy from GitHub repo (`bjhabibie59/pelajarin-ai`), service `backend`.
+2. Settings > Build: Dockerfile path `backend/Dockerfile`, root directory `backend`.
+3. Database paling mudah: tombol **+ New > Database > PostgreSQL** di project yang sama.
+   Railway otomatis mengisi `DATABASE_URL` ke service backend (format `postgresql://...?sslmode=...`).
+   App menormalkannya sendiri ke `postgresql+asyncpg://` dan `sslmode` -> `ssl`.
+4. Generate domain publik: Settings > Networking > Generate Domain (https).
 
 Environment variables wajib:
 
     ENVIRONMENT=production
     DEBUG=false
     JWT_SECRET=<acak, minimal 32 karakter>   # app menolak start jika masih default
-    DATABASE_URL=postgresql+asyncpg://...
-    CORS_ORIGINS=https://<domain-frontend>
+    DATABASE_URL=${{Postgres.DATABASE_URL}}  # atau sudah otomatis dari database Railway
+    CORS_ORIGINS=https://<domain-frontend>   # mis. https://pelajarin.vercel.app
     FRONTEND_URL=https://<domain-frontend>
-    GEMINI_API_KEY=...        # atau OPENAI_API_KEY + LLM_PROVIDER=openai
+    GEMINI_API_KEY=...
+    LLM_PROVIDER=gemini
+    LLM_MODEL=gemini-3.5-flash-lite
     STORAGE_ENDPOINT=https://<account>.r2.cloudflarestorage.com
     STORAGE_ACCESS_KEY=...
     STORAGE_SECRET_KEY=...
@@ -50,12 +55,16 @@ Generator JWT_SECRET:
 
 ## 4. Frontend (Vercel)
 
-1. Import repo, root directory `frontend` (framework Next.js otomatis terdeteksi).
+1. Import repo di Vercel, root directory `frontend` (framework Next.js otomatis terdeteksi).
 2. Environment variable:
 
-       NEXT_PUBLIC_API_BASE_URL=https://<domain-backend>
+       API_PROXY_TARGET=https://<domain-backend-railway>
 
-3. Deploy. Semua request API memakai `credentials: 'include'`, jadi cookie ikut terkirim.
+   Browser memanggil `/api/*` di domain Vercel sendiri, lalu Next meneruskannya ke Railway
+   (rewrite di `next.config.mjs`). Jangan set `NEXT_PUBLIC_API_BASE_URL` di production
+   kecuali backend dan frontend memang satu domain.
+
+3. Deploy.
 
 ## 5. Cookie & domain (penting)
 

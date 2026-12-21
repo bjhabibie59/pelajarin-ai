@@ -5,8 +5,9 @@ Variable names mirror ``.env.example`` at the backend root.
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Placeholder shipped in .env.example; never valid in production.
@@ -68,6 +69,26 @@ class Settings(BaseSettings):
     login_rate_limit_per_minute: int = 10
     upload_rate_limit_per_minute: int = 10
     chat_rate_limit_per_minute: int = 20
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        """Accept the URLs platforms hand out and make them asyncpg-friendly.
+
+        Railway/Supabase/Neon give ``postgres://`` or ``postgresql://`` URLs,
+        and libpq-style ``?sslmode=require`` which asyncpg does not understand
+        (it expects ``ssl``). SQLite URLs pass through untouched.
+        """
+        if value.startswith(("postgres://", "postgresql://")):
+            value = "postgresql+asyncpg://" + value.split("://", 1)[1]
+        if "sslmode=" in value:
+            parts = urlsplit(value)
+            query = [
+                (k, v) if k != "sslmode" else ("ssl", v)
+                for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            ]
+            value = urlunsplit(parts._replace(query=urlencode(query)))
+        return value
 
     @model_validator(mode="after")
     def _reject_insecure_production_config(self) -> "Settings":

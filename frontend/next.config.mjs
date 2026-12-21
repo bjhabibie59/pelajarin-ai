@@ -1,8 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Frontend hanya berbicara ke API lewat fetch di browser (NEXT_PUBLIC_API_BASE_URL),
-  // jadi tidak ada proxy/rewrite yang perlu dikonfigurasi di sini.
   reactStrictMode: true,
+  async rewrites() {
+    // Proxy same-origin: browser hanya bicara ke domain Vercel, lalu Next
+    // meneruskan /api/* ke backend. Ini membuat cookie sesi httpOnly tetap
+    // bekerja meski frontend (vercel.app) dan backend (railway.app) beda domain
+    // (cookie SameSite=Lax tidak akan terkirim cross-site).
+    // Tanpa API_PROXY_TARGET (mis. dev lokal), tidak ada rewrite.
+    const target = process.env.API_PROXY_TARGET;
+    if (!target) return [];
+    return [{ source: '/api/:path*', destination: `${target}/api/:path*` }];
+  },
 };
 
 export default nextConfig;

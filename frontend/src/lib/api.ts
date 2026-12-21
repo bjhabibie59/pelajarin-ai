@@ -10,7 +10,10 @@ import type {
 } from './types';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  // Production: same-origin (''), request via Next rewrite proxy.
+  // Local dev: talk to uvicorn directly.
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8000');
 
 /**
  * Sesi disimpan backend dalam cookie httpOnly: JavaScript TIDAK pernah
