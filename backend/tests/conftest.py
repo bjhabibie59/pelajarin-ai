@@ -17,8 +17,10 @@ _TEST_DB = os.path.join(
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_DB}"
 os.environ["DEBUG"] = "false"
 os.environ["JWT_SECRET"] = "test-secret"
+# Env vars win over backend/.env in pydantic-settings; empty values make the
+# LLM client disabled even when a developer has a real key in .env.
 for _key in ("GEMINI_API_KEY", "OPENAI_API_KEY"):
-    os.environ.pop(_key, None)
+    os.environ[_key] = ""
 
 from fastapi.testclient import TestClient  # noqa: E402
 
