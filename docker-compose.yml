@@ -1,0 +1,47 @@
+# Local development stack: PostgreSQL + FastAPI backend.
+# Usage (Docker Compose v2 plugin):
+#   docker compose up --build
+# If `docker compose` is not available (error "unknown flag: --build"),
+# use the legacy binary instead:  docker-compose up --build
+# Frontend stays on the host: cd frontend && npm run dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pelajarin
+      POSTGRES_PASSWORD: pelajarin
+      POSTGRES_DB: pelajarin
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pelajarin -d pelajarin']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    ports:
+      - '8000:8000'
+    environment:
+      # 'db' = service name inside the compose network, NOT localhost.
+      DATABASE_URL: postgresql+asyncpg://pelajarin:pelajarin@db:5432/pelajarin
+      ENVIRONMENT: development
+      DEBUG: 'false'
+      JWT_SECRET: dev-only-secret-change-me-1234567890abcdef
+      CORS_ORIGINS: http://localhost:3000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:
