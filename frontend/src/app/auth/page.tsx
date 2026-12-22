@@ -1,13 +1,20 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { FormEvent, Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useSession } from '@/components/SessionProvider/SessionProvider';
 
-export default function AuthPage() {
+/**
+ * Masuk / daftar dalam satu halaman. Mode awal mengikuti ?mode=register
+ * (dipakai tombol "Daftar" di header), default masuk.
+ */
+function AuthForm() {
   const router = useRouter();
-  const [isLogin, setIsLogin] = useState(true);
+  const searchParams = useSearchParams();
+  const { refresh } = useSession();
+  const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -25,6 +32,7 @@ export default function AuthPage() {
       } else {
         await api.register({ email, password, name });
       }
+      await refresh();
       router.push('/dashboard');
     } catch (err) {
       setError(
@@ -48,14 +56,14 @@ export default function AuthPage() {
         <h1 className="text-2xl font-bold">
           {isLogin ? 'Masuk ke Pelajarin' : 'Daftar akun Pelajarin'}
         </h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           Riwayat ringkasan dan chat AI Tutor tersimpan otomatis.
         </p>
       </header>
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         {!isLogin && (
           <label className="block text-sm font-medium">
@@ -66,7 +74,7 @@ export default function AuthPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama lengkap"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </label>
         )}
@@ -78,7 +86,7 @@ export default function AuthPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="nama@kampus.ac.id"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </label>
         <label className="block text-sm font-medium">
@@ -90,12 +98,12 @@ export default function AuthPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={isLogin ? undefined : 'Minimal 8 karakter'}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </label>
 
         {error && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
             {error}
           </p>
         )}
@@ -110,16 +118,25 @@ export default function AuthPage() {
         </button>
       </form>
 
-      <p className="text-center text-sm text-slate-600">
+      <p className="text-center text-sm text-slate-600 dark:text-slate-400">
         {isLogin ? 'Belum punya akun?' : 'Sudah punya akun?'}{' '}
         <button
           type="button"
           onClick={toggleMode}
-          className="font-medium text-indigo-600 hover:underline"
+          className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
         >
           {isLogin ? 'Daftar' : 'Masuk'}
         </button>
       </p>
     </main>
+  );
+}
+
+export default function AuthPage() {
+  // useSearchParams butuh Suspense boundary saat prerender.
+  return (
+    <Suspense>
+      <AuthForm />
+    </Suspense>
   );
 }

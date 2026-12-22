@@ -77,20 +77,20 @@ export function UploadDropzone({
         className={cn(
           'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-10 text-center transition',
           dragging
-            ? 'border-indigo-500 bg-indigo-50'
-            : 'border-slate-300 bg-white hover:border-indigo-400',
+            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950'
+            : 'border-slate-300 bg-white hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900',
           (disabled || busy) && 'pointer-events-none opacity-60',
         )}
       >
-        <UploadCloud className="h-8 w-8 text-indigo-600" />
+        <UploadCloud className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
         <p className="font-medium">
           {busy
             ? 'Mengunggah...'
             : 'Tarik file ke sini atau klik untuk memilih'}
         </p>
-        <p className="text-sm text-slate-500">.pptx / .ppt, maks 20 MB, 50 slide</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">.pptx / .ppt, maks 20 MB, 50 slide</p>
         {selected && (
-          <p className="text-sm font-medium text-indigo-700">
+          <p className="text-sm font-medium text-indigo-700 dark:text-indigo-400">
             {selected.name} ({formatFileSize(selected.size)})
           </p>
         )}
@@ -106,7 +106,7 @@ export function UploadDropzone({
           }}
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

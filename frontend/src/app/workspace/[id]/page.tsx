@@ -67,10 +67,22 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   async function handleSend(content: string) {
     if (!material) return;
     setChatError(null);
+    // Tampilkan pesan user segera: kuota dihitung dari state ini, jadi tanpa
+    // entri ini angka "Sisa kuota" tidak berkurang sampai halaman di-reload.
+    const optimistic: ChatMessage = {
+      id: `local-${Date.now()}`,
+      material_id: material.id,
+      role: 'user',
+      content,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimistic]);
     try {
       const sent = await api.sendChat(material.id, content);
       setMessages((prev) => [...prev, sent]);
     } catch (err) {
+      // Kiriman gagal: buang pesan sementara agar kuota tidak salah hitung.
+      setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
       setChatError(
         err instanceof Error ? err.message : 'Gagal mengirim pesan, coba lagi.',
       );
@@ -126,21 +138,21 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
   return (
     <main className="grid h-[calc(100vh-3.5rem)] grid-cols-1 md:grid-cols-2">
-      <section className="overflow-y-auto border-r border-slate-200 bg-slate-50 p-6">
+      <section className="overflow-y-auto border-r border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900">
         {loading ? (
           <PanelSpinner label="Memuat ringkasan..." />
         ) : material ? (
           <>
-            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Workspace · {material.title} · {material.slide_count} slide
             </p>
             {material.summary_payload ? (
               <SummaryViewer summary={material.summary_payload} />
             ) : (
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center">
-                <p className="text-sm text-slate-500">Ringkasan belum tersedia</p>
+              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center dark:border-slate-700 dark:bg-slate-950">
+                <p className="text-sm text-slate-500 dark:text-slate-400">Ringkasan belum tersedia</p>
                 {retryError && (
-                  <p className="text-xs text-red-600">{retryError}</p>
+                  <p className="text-xs text-red-600 dark:text-red-400">{retryError}</p>
                 )}
                 <button
                   type="button"
@@ -161,13 +173,13 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         ) : null}
       </section>
 
-      <section className="flex min-h-0 flex-col bg-white">
+      <section className="flex min-h-0 flex-col bg-white dark:bg-slate-950">
         {loading ? (
           <PanelSpinner label="Memuat riwayat chat..." />
         ) : (
           <>
             {chatError && (
-              <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+              <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
                 {chatError}
               </p>
             )}

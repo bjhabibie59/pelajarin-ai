@@ -41,10 +41,10 @@ export function AiTutorChat({
 
   return (
     <div className={`flex h-full flex-col ${className ?? ''}`}>
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <h2 className="font-semibold">AI Tutor</h2>
         {typeof remainingQuota === 'number' && (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             Sisa kuota: {remainingQuota}
           </span>
         )}
@@ -52,7 +52,7 @@ export function AiTutorChat({
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.length === 0 && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Tanyakan apa pun tentang isi materi ini, misal: &quot;Jelaskan rumus di
             Slide 8 dengan analogi sederhana&quot;.
           </p>
@@ -63,7 +63,7 @@ export function AiTutorChat({
             className={
               m.role === 'user'
                 ? 'ml-auto max-w-[85%] rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white'
-                : 'mr-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-800 shadow-sm ring-1 ring-slate-200'
+                : 'mr-auto max-w-[85%] whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-slate-800 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-800'
             }
           >
             {m.content}
@@ -73,14 +73,14 @@ export function AiTutorChat({
 
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-200 p-3"
+        className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-slate-800"
       >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Tulis pertanyaan..."
           disabled={disabled || sending}
-          className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 disabled:opacity-60"
+          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
         <button
           type="submit"
