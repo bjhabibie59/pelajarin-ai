@@ -67,6 +67,7 @@ class Settings(BaseSettings):
     free_max_slides: int = 30
     free_tutor_messages: int = 10
     login_rate_limit_per_minute: int = 10
+    register_rate_limit_per_minute: int = 5
     upload_rate_limit_per_minute: int = 10
     chat_rate_limit_per_minute: int = 20
 

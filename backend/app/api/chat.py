@@ -69,7 +69,15 @@ async def send_chat(
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, f"Kuota AI Tutor tercapai ({max_msgs} pesan/file)."
         )
-    # Save user message
+    api_key = settings.llm_api_key
+    if not api_key:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Layanan AI belum dikonfigurasi",
+        )
+    # Simpan pesan user dulu, lalu panggil LLM. Kalau LLM gagal, rollback
+    # semuanya (termasuk pesan user) agar kuota tidak terpakai untuk balasan
+    # yang gagal.
     user_msg = ChatMessage(material_id=material_id, role="user", content=data.content)
     db.add(user_msg)
     await db.flush()
@@ -80,16 +88,16 @@ async def send_chat(
         .order_by(ChatMessage.created_at)
     )
     history = [{"role": m.role, "content": m.content} for m in hist_result.scalars().all()]
-    # Generate AI response
-    api_key = settings.llm_api_key
-    answer = "Maaf, AI Tutor tidak tersedia saat ini. Coba lagi nanti."
-    if api_key:
-        try:
-            answer = await ai.generate_chat(
-                mat.raw_extracted_text, history, data.content, api_key, settings.llm_model
-            )
-        except Exception:
-            pass
+    try:
+        answer = await ai.generate_chat(
+            mat.raw_extracted_text, history, data.content, api_key, settings.llm_model
+        )
+    except Exception:
+        await db.rollback()
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Gagal membuat balasan AI, coba lagi nanti.",
+        )
     # Save assistant message
     asst_msg = ChatMessage(material_id=material_id, role="assistant", content=answer)
     db.add(asst_msg)

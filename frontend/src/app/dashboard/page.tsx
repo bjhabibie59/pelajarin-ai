@@ -7,12 +7,13 @@ import { AlertCircle, FileText, Plus, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSession } from '@/components/SessionProvider/SessionProvider';
 import { formatDate } from '@/lib/utils';
-import type { Material } from '@/lib/types';
+import type { Material, PublicConfig } from '@/lib/types';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: sessionLoading } = useSession();
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [config, setConfig] = useState<PublicConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +39,17 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (user) void load();
-  }, [load, user]);
+    // Tunggu sesi selesai dicek: tanpa sesi, halaman ini langsung redirect.
+    if (sessionLoading || !user) return;
+    void load();
+    // Batas kuota berasal dari /api/config supaya tidak ada angka hard-coded.
+    api
+      .getConfig()
+      .then(setConfig)
+      .catch(() => {
+        /* biarkan null: teks kuota generik */
+      });
+  }, [load, user, sessionLoading]);
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
@@ -47,7 +57,11 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Riwayat ringkasan tersimpan. Free tier: 3 file/hari.
+            Riwayat ringkasan tersimpan.
+            {config &&
+              (user?.plan_type === 'pro'
+                ? ' Pro: unggah tanpa batas.'
+                : ` Free tier: ${config.free_daily_uploads} file/hari.`)}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

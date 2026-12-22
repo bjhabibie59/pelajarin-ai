@@ -84,10 +84,44 @@ def test_login_rate_limited(client, monkeypatch):
     assert "Retry-After" in blocked.headers
 
 
+def test_register_rate_limited(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "register_rate_limit_per_minute", 2)
+    for i in range(2):
+        res = client.post(
+            "/api/auth/register",
+            json={
+                "email": f"reg-{uuid.uuid4().hex}@example.com",
+                "name": "Budi",
+                "password": "password123",
+            },
+        )
+        assert res.status_code == 200, res.text
+        client.cookies.clear()
+    blocked = client.post(
+        "/api/auth/register",
+        json={
+            "email": f"reg-{uuid.uuid4().hex}@example.com",
+            "name": "Budi",
+            "password": "password123",
+        },
+    )
+    assert blocked.status_code == 429
+    assert "Retry-After" in blocked.headers
+
+
 def test_chat_rate_limited(client, auth, upload, monkeypatch):
     from app.config import settings
 
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     monkeypatch.setattr(settings, "chat_rate_limit_per_minute", 2)
+    import app.api.chat as chat_module
+
+    async def _ok(*args, **kwargs):
+        return "ok"
+
+    monkeypatch.setattr(chat_module.ai, "generate_chat", _ok)
     mid = upload().json()["id"]
     hdr = auth["headers"]
     for i in range(2):

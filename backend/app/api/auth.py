@@ -21,6 +21,9 @@ from app.schemas.user import LoginRequest, SessionResponse, UserCreate, UserRead
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _login_limit = rate_limit_ip("auth-login", lambda: settings.login_rate_limit_per_minute)
+_register_limit = rate_limit_ip(
+    "auth-register", lambda: settings.register_rate_limit_per_minute
+)
 
 _COOKIE_MAX_AGE = settings.access_token_expire_minutes * 60
 
@@ -49,7 +52,9 @@ def _set_session_cookie(response: Response, token: str) -> None:
     )
 
 
-@router.post("/register", response_model=SessionResponse)
+@router.post(
+    "/register", response_model=SessionResponse, dependencies=[_register_limit]
+)
 async def register(
     data: UserCreate, response: Response, db: AsyncSession = Depends(get_db)
 ):

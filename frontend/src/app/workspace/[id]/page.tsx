@@ -2,9 +2,11 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { AiTutorChat } from '@/components/AiTutorChat/AiTutorChat';
 import { SummaryViewer } from '@/components/SummaryViewer/SummaryViewer';
+import { useSession } from '@/components/SessionProvider/SessionProvider';
 import { api } from '@/lib/api';
 import type { ChatMessage, Material, PublicConfig, User } from '@/lib/types';
 
@@ -18,6 +20,8 @@ interface WorkspacePageProps {
  */
 export default function WorkspacePage({ params }: WorkspacePageProps) {
   const { id } = use(params);
+  const router = useRouter();
+  const { user: sessionUser, loading: sessionLoading } = useSession();
 
   const [material, setMaterial] = useState<Material | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -63,6 +67,11 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Cookie sesi habis / belum login: arahkan ke halaman masuk kapan pun.
+  useEffect(() => {
+    if (!sessionLoading && !sessionUser) router.replace('/auth');
+  }, [sessionLoading, sessionUser, router]);
 
   async function handleSend(content: string) {
     if (!material) return;
