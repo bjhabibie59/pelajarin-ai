@@ -19,7 +19,7 @@ Panduan ini sudah disesuaikan dengan kode di repo ini (cookie auth, CORS, JSONB,
 
 ## 2. Object storage (Cloudflare R2)
 
-1. Buat bucket, misalnya `pelajarin-uploads`.
+1. Buat bucket, misalnya `edu-habibie-uploads`.
 2. Buat API token S3 (Access Key + Secret).
 3. Endpoint berbentuk `https://<account-id>.r2.cloudflarestorage.com`.
 
@@ -81,7 +81,7 @@ Jika gagal start karena `JWT_SECRET`, berarti variabel itu belum terisi
    Browser memanggil `/api/*` di domain Vercel sendiri, lalu Next meneruskannya ke Railway
    (rewrite di `next.config.mjs`). Jangan set `NEXT_PUBLIC_API_BASE_URL` di production
    kecuali backend dan frontend memang satu domain.
-3. Klik **Deploy**. Salin URL hasilnya, mis. `https://pelajarin-ai.vercel.app`.
+3. Klik **Deploy**. Salin URL hasilnya, mis. `https://edu-habibie.vercel.app`.
 4. Kembali ke Railway: isi `CORS_ORIGINS` dan `FRONTEND_URL` di service backend
    dengan URL Vercel itu, lalu redeploy (Railway restart otomatis saat variables berubah).
 
@@ -109,7 +109,7 @@ lalu perbarui CORS di Railway.
 - [ ] `CORS_ORIGINS` hanya domain frontend.
 - [ ] Test lokal tetap hijau: `cd backend && python3 -m pytest -q` dan `cd frontend && npm test`.
 - [ ] Smoke test production:
-      1. Daftar akun di /auth, lalu cek DevTools > Application > Cookies: cookie `pelajarin_session` harus HttpOnly dan Secure.
+      1. Daftar akun di /auth, lalu cek DevTools > Application > Cookies: cookie `edu_session` harus HttpOnly dan Secure.
       2. Unggah PPT, buka workspace, coba AI Tutor, klik Keluar (cookie hilang).
       3. `/docs` backend: pastikan hanya endpoint publik yang muncul tanpa error 500.
       4. Kirim login salah > 10x/menit: harus dapat 429.

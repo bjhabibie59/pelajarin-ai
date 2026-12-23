@@ -1,4 +1,4 @@
-# ai-pelajarin
+# edu-habibie
 
 Web EdTech berbasis AI: unggah presentasi (`.pptx`/`.ppt`) → Ringkasan Terstruktur + AI Tutor kontekstual.
 

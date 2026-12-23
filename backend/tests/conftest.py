@@ -12,7 +12,7 @@ import uuid
 import pytest
 
 _TEST_DB = os.path.join(
-    tempfile.mkdtemp(prefix="pelajarin-test-"), f"test-{uuid.uuid4().hex}.db"
+    tempfile.mkdtemp(prefix="edu-habibie-test-"), f"test-{uuid.uuid4().hex}.db"
 )
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_DB}"
 os.environ["DEBUG"] = "false"

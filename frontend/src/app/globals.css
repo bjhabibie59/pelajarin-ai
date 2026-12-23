@@ -2,6 +2,146 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bp-bg: #081838;
+  --bp-panel: rgba(13, 35, 86, 0.55);
+  --bp-line: rgba(150, 185, 255, 0.45);
+  --bp-grid: rgba(120, 160, 255, 0.07);
+  --bp-gold: #d9a93f;
+  --bp-blue: #a9c0e8;
+}
+
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  background-color: var(--bp-bg);
+  color: #ffffff;
+  font-family: var(--font-condensed), 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* Latar kertas blueprint: grid halus di atas navy gelap. */
+.bp-grid-bg {
+  background-image:
+    linear-gradient(var(--bp-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Kartu garis putus-putus (kontrol tidak aktif / thumbnail). */
+.bp-card {
+  border: 1px dashed var(--bp-line);
+  background: var(--bp-panel);
+}
+
+/* Kartu garis solid tipis (kartu fitur). */
+.bp-card-solid {
+  border: 1px solid var(--bp-line);
+  background: var(--bp-panel);
+}
+
+.bp-label {
+  color: var(--bp-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.bp-muted {
+  color: var(--bp-blue);
+}
+
+.bp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px dashed var(--bp-line);
+  color: #ffffff;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  transition: border-color 0.15s, background-color 0.15s;
+  cursor: pointer;
+}
+
+.bp-chip:hover {
+  border-color: var(--bp-gold);
+}
+
+.bp-chip-active {
+  border: 1px solid var(--bp-gold);
+  color: var(--bp-gold);
+  background: rgba(217, 169, 63, 0.12);
+}
+
+.bp-btn {
+  background: var(--bp-gold);
+  color: #081838;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.55rem 1rem;
+  transition: filter 0.15s;
+}
+
+.bp-btn:hover {
+  filter: brightness(1.08);
+}
+
+.bp-btn-outline {
+  border: 1px dashed var(--bp-line);
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  font-size: 0.78rem;
+  padding: 0.55rem 1rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.bp-btn-outline:hover {
+  border-color: var(--bp-gold);
+  color: var(--bp-gold);
+}
+
+.bp-input {
+  width: 100%;
+  background: rgba(8, 24, 56, 0.7);
+  border: 1px dashed var(--bp-line);
+  color: #ffffff;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.bp-input:focus {
+  border-color: var(--bp-gold);
+}
+
+.bp-input::placeholder {
+  color: rgba(169, 192, 232, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+/* Prose Markdown ringkasan dalam warna blueprint. */
+.bp-prose {
+  color: #e6edff;
+}
+.bp-prose h1,
+.bp-prose h2,
+.bp-prose h3,
+.bp-prose h4 {
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.bp-prose strong {
+  color: var(--bp-gold);
+}
+.bp-prose a {
+  color: var(--bp-gold);
 }

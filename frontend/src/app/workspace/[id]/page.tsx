@@ -124,20 +124,16 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   if (error) {
     return (
       <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
-        <AlertCircle className="h-10 w-10 text-red-500" />
-        <h1 className="text-xl font-bold">Gagal memuat workspace</h1>
-        <p className="text-sm text-slate-600">{error}</p>
+        <AlertCircle className="h-10 w-10 text-[#d9a93f]" />
+        <h1 className="text-xl font-bold uppercase tracking-[0.1em]">
+          Gagal memuat workspace
+        </h1>
+        <p className="bp-muted text-sm">{error}</p>
         <div className="flex gap-3">
-          <button
-            onClick={() => void load()}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+          <button onClick={() => void load()} className="bp-btn inline-flex items-center gap-2">
             <RefreshCw className="h-4 w-4" /> Coba lagi
           </button>
-          <Link
-            href="/dashboard"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
+          <Link href="/dashboard" className="bp-btn-outline">
             Kembali ke dashboard
           </Link>
         </div>
@@ -147,27 +143,25 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
   return (
     <main className="grid h-[calc(100vh-3.5rem)] grid-cols-1 md:grid-cols-2">
-      <section className="overflow-y-auto border-r border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900">
+      <section className="overflow-y-auto border-b border-dashed border-[rgba(150,185,255,0.45)] p-6 md:border-b-0 md:border-r">
         {loading ? (
           <PanelSpinner label="Memuat ringkasan..." />
         ) : material ? (
           <>
-            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <p className="bp-label mb-4">
               Workspace · {material.title} · {material.slide_count} slide
             </p>
             {material.summary_payload ? (
               <SummaryViewer summary={material.summary_payload} />
             ) : (
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center dark:border-slate-700 dark:bg-slate-950">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Ringkasan belum tersedia</p>
-                {retryError && (
-                  <p className="text-xs text-red-600 dark:text-red-400">{retryError}</p>
-                )}
+              <div className="bp-card flex flex-col items-center gap-3 p-6 text-center">
+                <p className="bp-muted text-sm">Ringkasan belum tersedia</p>
+                {retryError && <p className="text-xs text-[#ffb4a8]">{retryError}</p>}
                 <button
                   type="button"
                   onClick={() => void handleRetrySummary()}
                   disabled={retrying}
-                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+                  className="bp-btn inline-flex items-center gap-2 disabled:opacity-60"
                 >
                   {retrying ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -182,13 +176,13 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         ) : null}
       </section>
 
-      <section className="flex min-h-0 flex-col bg-white dark:bg-slate-950">
+      <section className="flex min-h-0 flex-col bg-[rgba(8,24,56,0.35)]">
         {loading ? (
           <PanelSpinner label="Memuat riwayat chat..." />
         ) : (
           <>
             {chatError && (
-              <p className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+              <p className="border-b border-dashed border-[rgba(255,120,120,0.5)] bg-[rgba(255,60,60,0.12)] px-4 py-2 text-xs">
                 {chatError}
               </p>
             )}
@@ -208,9 +202,9 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
 
 function PanelSpinner({ label }: { label: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-slate-500">
-      <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-      <p className="text-sm">{label}</p>
+    <div className="flex h-full flex-col items-center justify-center gap-3 py-16">
+      <Loader2 className="h-6 w-6 animate-spin text-[#d9a93f]" />
+      <p className="bp-muted text-sm">{label}</p>
     </div>
   );
 }

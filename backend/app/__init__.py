@@ -1,1 +1,1 @@
-"""ai-pelajarin backend application package."""
+"""edu-habibie backend application package."""

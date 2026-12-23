@@ -1,6 +1,6 @@
 # Backend image for production (FastAPI + uvicorn).
 # Build from the repository root so only backend/ goes into the context:
-#   docker build -f backend/Dockerfile -t ai-pelajarin-api backend
+#   docker build -f backend/Dockerfile -t edu-habibie-api backend
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

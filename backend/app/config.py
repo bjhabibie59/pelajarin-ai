@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     )
 
     # --- App ---
-    app_name: str = "ai-pelajarin"
+    app_name: str = "edu-habibie"
     environment: Literal["development", "staging", "production", "test"] = "development"
     debug: bool = False
     frontend_url: str = "http://localhost:3000"
@@ -40,16 +40,16 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default=DEFAULT_JWT_SECRET, repr=False)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7
-    auth_cookie_name: str = "pelajarin_session"
+    auth_cookie_name: str = "edu_session"
     # "lax" cukup untuk frontend & backend di site yang sama; pakai "none"
     # (wajib Secure) bila keduanya beda domain.
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     # --- Database ---
-    database_url: str = "postgresql+asyncpg://user:pass@localhost:5432/pelajarin"
+    database_url: str = "postgresql+asyncpg://user:pass@localhost:5432/edu_habibie"
 
     # --- Storage (S3-compatible / Cloudflare R2) ---
-    storage_bucket: str = "pelajarin-uploads"
+    storage_bucket: str = "edu-habibie-uploads"
     storage_endpoint: str | None = None
     storage_access_key: str | None = Field(default=None, repr=False)
     storage_secret_key: str | None = Field(default=None, repr=False)

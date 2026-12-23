@@ -52,11 +52,14 @@ export default function DashboardPage() {
   }, [load, user, sessionLoading]);
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 md:px-6 md:py-10">
       <header className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="bp-label">Riwayat</p>
+          <h1 className="text-2xl font-bold uppercase tracking-[0.12em]">
+            Dashboard
+          </h1>
+          <p className="bp-muted text-sm">
             Riwayat ringkasan tersimpan.
             {config &&
               (user?.plan_type === 'pro'
@@ -69,80 +72,75 @@ export default function DashboardPage() {
             onClick={() => void load()}
             disabled={loading}
             aria-label="Muat ulang"
-            className="rounded-lg border border-slate-300 bg-white p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            className="bp-btn-outline p-2 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+          <Link href="/" className="bp-btn inline-flex items-center gap-1.5">
             <Plus className="h-4 w-4" /> Unggah PPT
           </Link>
         </div>
       </header>
 
       {error && (
-        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+        <div className="flex items-start gap-3 border border-[rgba(255,120,120,0.5)] bg-[rgba(255,60,60,0.12)] p-4 text-sm">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="flex-1">
-            <p className="font-medium">Gagal memuat dashboard</p>
+            <p className="font-medium uppercase tracking-[0.08em]">
+              Gagal memuat dashboard
+            </p>
             <p>{error}</p>
           </div>
-          <button
-            onClick={() => void load()}
-            className="rounded-md border border-red-300 px-3 py-1 text-xs font-medium hover:bg-red-100 dark:border-red-800 dark:hover:bg-red-900"
-          >
+          <button onClick={() => void load()} className="bp-btn-outline px-3 py-1">
             Coba lagi
           </button>
         </div>
       )}
 
       {loading && !error && (
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+        <ul className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="flex items-center justify-between px-5 py-4">
+            <li key={i} className="bp-card flex items-center justify-between px-5 py-4">
               <div className="w-full space-y-2">
-                <div className="h-4 w-1/2 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-                <div className="h-3 w-1/4 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                <div className="h-4 w-1/2 animate-pulse rounded bg-[rgba(150,185,255,0.2)]" />
+                <div className="h-3 w-1/4 animate-pulse rounded bg-[rgba(150,185,255,0.12)]" />
               </div>
-              <div className="h-3 w-8 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+              <div className="h-3 w-8 animate-pulse rounded bg-[rgba(150,185,255,0.12)]" />
             </li>
           ))}
         </ul>
       )}
 
       {!loading && !error && materials.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-          <FileText className="h-10 w-10 text-slate-400" />
-          <p className="font-medium text-slate-700 dark:text-slate-300">
+        <div className="bp-card flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <FileText className="h-10 w-10 text-[#d9a93f]" />
+          <p className="font-semibold uppercase tracking-[0.1em]">
             Belum ada ringkasan. Unggah PPT pertamamu!
           </p>
-          <Link
-            href="/"
-            className="mt-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-          >
+          <Link href="/" className="bp-btn mt-1 inline-flex items-center gap-2">
             Unggah sekarang
           </Link>
         </div>
       )}
 
       {!loading && !error && materials.length > 0 && (
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+        <ul className="space-y-3">
           {materials.map((m) => (
             <li key={m.id}>
               <Link
                 href={`/workspace/${m.id}`}
-                className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="bp-card flex items-center justify-between gap-4 px-5 py-4 transition hover:border-[#d9a93f]"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{m.title}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="truncate font-semibold uppercase tracking-[0.08em]">
+                    {m.title}
+                  </p>
+                  <p className="bp-muted text-xs uppercase tracking-[0.1em]">
                     {m.slide_count} slide · {formatDate(m.created_at)}
                     {!m.summary_payload && ' · ringkasan diproses'}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm text-indigo-600 dark:text-indigo-400">Buka →</span>
+                <span className="bp-label shrink-0">Buka →</span>
               </Link>
             </li>
           ))}

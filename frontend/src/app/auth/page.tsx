@@ -53,20 +53,18 @@ function AuthForm() {
   return (
     <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-sm flex-col justify-center gap-6 px-6 py-10">
       <header className="space-y-1 text-center">
-        <h1 className="text-2xl font-bold">
-          {isLogin ? 'Masuk ke Pelajarin' : 'Daftar akun Pelajarin'}
+        <p className="bp-label">edu-habibie</p>
+        <h1 className="text-2xl font-bold uppercase tracking-[0.12em]">
+          {isLogin ? 'Masuk ke Akun' : 'Daftar Akun'}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="bp-muted text-sm">
           Riwayat ringkasan dan chat AI Tutor tersimpan otomatis.
         </p>
       </header>
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
+      <form onSubmit={handleSubmit} className="bp-card-solid space-y-3 p-6">
         {!isLogin && (
-          <label className="block text-sm font-medium">
+          <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#a9c0e8]">
             Nama
             <input
               type="text"
@@ -74,11 +72,11 @@ function AuthForm() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama lengkap"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="bp-input mt-1"
             />
           </label>
         )}
-        <label className="block text-sm font-medium">
+        <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#a9c0e8]">
           Email
           <input
             type="email"
@@ -86,10 +84,10 @@ function AuthForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="nama@kampus.ac.id"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="bp-input mt-1"
           />
         </label>
-        <label className="block text-sm font-medium">
+        <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#a9c0e8]">
           Password
           <input
             type="password"
@@ -98,12 +96,12 @@ function AuthForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={isLogin ? undefined : 'Minimal 8 karakter'}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="bp-input mt-1"
           />
         </label>
 
         {error && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+          <p className="border border-[rgba(255,120,120,0.5)] bg-[rgba(255,60,60,0.12)] px-3 py-2 text-sm">
             {error}
           </p>
         )}
@@ -111,19 +109,19 @@ function AuthForm() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="bp-btn inline-flex w-full items-center justify-center gap-2 disabled:opacity-60"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {loading ? 'Memproses...' : isLogin ? 'Masuk' : 'Daftar'}
         </button>
       </form>
 
-      <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+      <p className="bp-muted text-center text-sm">
         {isLogin ? 'Belum punya akun?' : 'Sudah punya akun?'}{' '}
         <button
           type="button"
           onClick={toggleMode}
-          className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+          className="font-semibold text-[#d9a93f] hover:underline"
         >
           {isLogin ? 'Daftar' : 'Masuk'}
         </button>

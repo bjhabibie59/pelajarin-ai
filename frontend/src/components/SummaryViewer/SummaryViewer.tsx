@@ -59,18 +59,18 @@ export function SummaryViewer({ summary, className }: SummaryViewerProps) {
 
   return (
     <article className={className}>
-      <header className="space-y-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <header className="space-y-2 border-b border-dashed border-[rgba(150,185,255,0.45)] pb-4">
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-bold">{summary.title}</h1>
+          <h1 className="text-2xl font-bold uppercase tracking-[0.08em]">{summary.title}</h1>
           <div className="flex shrink-0 gap-1.5">
             <button
               type="button"
               onClick={() => void handleCopy()}
               aria-label="Salin ringkasan Markdown"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="bp-btn-outline inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[10px]"
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                <Check className="h-3.5 w-3.5 text-[#d9a93f]" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -80,33 +80,33 @@ export function SummaryViewer({ summary, className }: SummaryViewerProps) {
               type="button"
               onClick={handleDownload}
               aria-label="Unduh ringkasan Markdown"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="bp-btn-outline inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[10px]"
             >
               <Download className="h-3.5 w-3.5" /> Unduh
             </button>
           </div>
         </div>
-        <p className="text-slate-600 dark:text-slate-400">{summary.overview}</p>
+        <p className="bp-muted">{summary.overview}</p>
       </header>
 
-      <section className="prose prose-slate mt-6 max-w-none text-sm leading-7 dark:prose-invert">
+      <section className="bp-prose prose mt-6 max-w-none text-sm leading-7">
         <Markdown>{summary.summary_markdown}</Markdown>
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold">
-          <Lightbulb className="h-5 w-5 text-amber-500" /> Key takeaways
+        <h2 className="mb-3 flex items-center gap-2 font-semibold uppercase tracking-[0.12em]">
+          <Lightbulb className="h-5 w-5 text-[#d9a93f]" /> Key takeaways
         </h2>
         <ul className="space-y-2">
           {summary.key_takeaways.map((item) => (
             <li
               key={`${item.slide_ref}-${item.point}`}
-              className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+              className="bp-card flex items-start gap-2 p-3"
             >
-              <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-[#d9a93f]" />
               <span>
                 {item.point}{' '}
-                <span className="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                <span className="bp-label ml-1 rounded bg-[rgba(217,169,63,0.12)] px-1.5 py-0.5">
                   [Slide {item.slide_ref}]
                 </span>
               </span>
