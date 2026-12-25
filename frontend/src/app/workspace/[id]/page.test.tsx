@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import WorkspacePage from '@/app/workspace/[id]/page';
 import { SessionProvider } from '@/components/SessionProvider/SessionProvider';
 import { api } from '@/lib/api';
@@ -84,5 +85,37 @@ describe('WorkspacePage auth guard', () => {
     await renderPage();
     expect(await screen.findByText(/Statistika/)).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('shows a retry banner when sending chat fails and clears it after a successful retry', async () => {
+    const userEv = userEvent.setup();
+    vi.mocked(api.me).mockResolvedValue(user);
+    vi.mocked(api.sendChat)
+      .mockRejectedValueOnce(new Error('AI sedang sibuk'))
+      .mockResolvedValueOnce({
+        id: 'c2',
+        material_id: 'm1',
+        role: 'assistant',
+        content: 'Jawaban.',
+        created_at: '2026-01-01T00:00:00Z',
+      });
+    await renderPage();
+
+    const input = await screen.findByPlaceholderText('Tulis pertanyaan...');
+    await userEv.type(input, 'jelaskan slide 2');
+    await userEv.click(screen.getByRole('button', { name: 'Kirim pesan' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('AI sedang sibuk');
+    expect(input).toHaveValue('jelaskan slide 2');
+
+    await userEv.click(screen.getByRole('button', { name: /Coba lagi/i }));
+
+    await waitFor(() => expect(api.sendChat).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Jawaban.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+    );
+    expect(input).toHaveValue('');
   });
 });

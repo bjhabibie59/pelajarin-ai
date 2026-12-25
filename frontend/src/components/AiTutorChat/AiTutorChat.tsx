@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Send } from 'lucide-react';
+import { RotateCcw, Send } from 'lucide-react';
 import type { ChatMessage } from '@/lib/types';
 
 interface AiTutorChatProps {
@@ -10,6 +10,8 @@ interface AiTutorChatProps {
   disabled?: boolean;
   /** Kuota pesan AI Tutor tersisa untuk file ini (Free tier: 10/file). */
   remainingQuota?: number;
+  /** Pesan error kiriman terakhir; bila ada, tampilkan banner + tombol coba lagi. */
+  error?: string | null;
   className?: string;
 }
 
@@ -19,15 +21,13 @@ export function AiTutorChat({
   onSend,
   disabled = false,
   remainingQuota,
+  error,
   className,
 }: AiTutorChatProps) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const content = input.trim();
-    if (!content || sending || disabled) return;
+  async function send(content: string) {
     setSending(true);
     try {
       await onSend(content);
@@ -37,6 +37,13 @@ export function AiTutorChat({
     } finally {
       setSending(false);
     }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const content = input.trim();
+    if (!content || sending || disabled) return;
+    await send(content);
   }
 
   return (
@@ -70,6 +77,23 @@ export function AiTutorChat({
           </div>
         ))}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 border-t border-[rgba(255,120,120,0.5)] bg-[rgba(255,60,60,0.12)] px-4 py-2 text-xs"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void send(input.trim())}
+            disabled={sending || disabled || !input.trim()}
+            className="bp-btn-outline inline-flex shrink-0 items-center gap-1 px-2 py-1 disabled:opacity-50"
+          >
+            <RotateCcw className="h-3 w-3" /> Coba lagi
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={handleSubmit}

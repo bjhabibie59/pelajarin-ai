@@ -181,17 +181,13 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
           <PanelSpinner label="Memuat riwayat chat..." />
         ) : (
           <>
-            {chatError && (
-              <p className="border-b border-dashed border-[rgba(255,120,120,0.5)] bg-[rgba(255,60,60,0.12)] px-4 py-2 text-xs">
-                {chatError}
-              </p>
-            )}
             <AiTutorChat
               className="h-full min-h-0 flex-1"
               messages={messages}
               onSend={handleSend}
               disabled={!material}
               remainingQuota={remainingQuota}
+              error={chatError}
             />
           </>
         )}

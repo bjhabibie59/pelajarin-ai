@@ -66,4 +66,31 @@ describe('AiTutorChat', () => {
     expect(screen.getByPlaceholderText('Tulis pertanyaan...')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Kirim pesan' })).toBeDisabled();
   });
+
+  it('shows the error banner with a retry button that resends the retained input', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AiTutorChat messages={[]} onSend={onSend} error="AI sedang sibuk" />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('AI sedang sibuk');
+
+    const input = screen.getByPlaceholderText('Tulis pertanyaan...');
+    await user.type(input, 'jelaskan slide 2');
+    await user.click(screen.getByRole('button', { name: /Coba lagi/i }));
+
+    await waitFor(() =>
+      expect(onSend).toHaveBeenLastCalledWith('jelaskan slide 2'),
+    );
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
+
+  it('hides the error banner when no error is present', () => {
+    render(<AiTutorChat messages={[]} onSend={() => {}} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Coba lagi/i }),
+    ).not.toBeInTheDocument();
+  });
 });
